@@ -1,0 +1,11 @@
+begin;
+alter table public.leads add column if not exists last_call_at timestamptz;
+alter table public.leads add column if not exists privacy text not null default 'review';
+alter table public.products add column if not exists opening text;
+alter table public.appointments add column if not exists google_event_id text;
+create table if not exists public.lf_blocks(company_id uuid references public.companies(id),phone text not null,primary key(company_id,phone));
+alter table public.lf_blocks enable row level security;
+revoke all on public.lf_blocks from anon,authenticated;
+grant all on public.lf_blocks to service_role;
+update public.company_settings set ai_enabled=false,office_address='Av. Comendador Vicente de Paulo Penido, 444 - Parque Res. Aquarius, Sao Jose dos Campos - SP, 12246-856' where company_id in(select id from public.companies where slug='grupo-kaza');
+commit;
