@@ -1,0 +1,76 @@
+
+> leadflow-ai@0.3.0 test
+> node --test
+
+TAP version 13
+# Subtest: calendar permission error is not a busy slot
+ok 1 - calendar permission error is not a busy slot
+  ---
+  duration_ms: 1.173074
+  type: 'test'
+  ...
+# Subtest: availability respects interval boundaries and 45 minutes
+ok 2 - availability respects interval boundaries and 45 minutes
+  ---
+  duration_ms: 0.886364
+  type: 'test'
+  ...
+# Subtest: catalog groups city and project without duplicate files
+ok 3 - catalog groups city and project without duplicate files
+  ---
+  duration_ms: 0.505019
+  type: 'test'
+  ...
+# Subtest: phone normalization
+ok 4 - phone normalization
+  ---
+  duration_ms: 0.839513
+  type: 'test'
+  ...
+# Subtest: unknown lead does not score
+ok 5 - unknown lead does not score
+  ---
+  duration_ms: 0.148633
+  type: 'test'
+  ...
+# Subtest: matching
+ok 6 - matching
+  ---
+  duration_ms: 0.103165
+  type: 'test'
+  ...
+# Subtest: webhook signature
+ok 7 - webhook signature
+  ---
+  duration_ms: 0.621825
+  type: 'test'
+  ...
+# Subtest: privacy fails closed and visits pause
+ok 8 - privacy fails closed and visits pause
+  ---
+  duration_ms: 1.093205
+  type: 'test'
+  ...
+# Subtest: visit lasts 45 minutes and stays inside hours
+ok 9 - visit lasts 45 minutes and stays inside hours
+  ---
+  duration_ms: 0.260371
+  type: 'test'
+  ...
+# Subtest: cold lead leaves call queue but follow-up remains reviewable
+ok 10 - cold lead leaves call queue but follow-up remains reviewable
+  ---
+  duration_ms: 0.306301
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.78843
+
+Sintaxe JavaScript: OK

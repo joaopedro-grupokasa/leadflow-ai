@@ -1,0 +1,16 @@
+begin;
+alter table public.products add column if not exists source_folder text;
+alter table public.products add column if not exists source_key text;
+alter table public.products add column if not exists knowledge jsonb default '{}'::jsonb;
+alter table public.products add column if not exists review_state text default 'review';
+alter table public.products add column if not exists source_signature text;
+create unique index if not exists lf_product_source on public.products(company_id,source_key);
+alter table public.knowledge_documents add column if not exists sync_generation text;
+alter table public.leads add column if not exists post_visit_note text;
+alter table public.leads add column if not exists reminder_at timestamptz;
+create table if not exists public.lf_sync(company_id uuid primary key references public.companies(id),generation text not null,queue jsonb not null,processed integer default 0,done boolean default false,updated_at timestamptz default now());
+create table if not exists public.lf_audit(id uuid primary key default gen_random_uuid(),company_id uuid not null references public.companies(id),action text not null,created_at timestamptz default now());
+create table if not exists public.lf_tasks(id uuid primary key default gen_random_uuid(),company_id uuid not null references public.companies(id),lead_id uuid,kind text not null,due_at timestamptz not null default now(),done boolean default false,foreign key(company_id,lead_id) references public.leads(company_id,id));
+do $$ declare t text; begin foreach t in array array['lf_sync','lf_audit','lf_tasks'] loop execute format('alter table public.%I enable row level security',t);execute format('revoke all on public.%I from anon,authenticated',t);execute format('grant all on public.%I to service_role',t);end loop;end $$;
+update public.company_settings set ai_enabled=false where company_id in(select id from public.companies where slug='grupo-kaza');
+commit;

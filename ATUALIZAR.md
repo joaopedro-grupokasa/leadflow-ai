@@ -1,36 +1,23 @@
-# LeadFlow AI 0.2 — piloto controlado
+# LeadFlow AI 0.3 — atualização do piloto
 
-## Antes de instalar
-- Não registre seu número real na tela de cadastro convencional da Meta. Use o número de teste oficial. Faça backup do banco e do repositório; torne o repositório privado. Nunca publique CSVs de clientes nem .env.
-- Este pacote mantém o CRM anterior e acrescenta recursos de teste. Não é uma versão pronta para operação autônoma em produção.
+Esta distribuição contém o projeto inteiro, com as correções e funcionalidades abaixo. Não contém dados de clientes, tokens ou credenciais. Não está liberada para automação em produção.
 
-## 1. Banco existente
-No Supabase, SQL Editor > New query: execute upgrade.sql (não exclua tabelas). Se o schema da versão anterior não estiver instalado, instale database.sql antes. Confira:
-```sql
-select id, name from public.companies where slug='grupo-kaza';
-select company_id,ai_enabled,office_address from public.company_settings;
-```
-Copie o UUID da empresa para PILOT_COMPANY_ID. Verifique se ai_enabled está false. Associe o ID do número de teste:
-```sql
-insert into public.leadflow_channels(company_id,phone_number_id)
-select id,'ID_DO_NUMERO_DE_TESTE' from public.companies where slug='grupo-kaza'
-on conflict(company_id) do update set phone_number_id=excluded.phone_number_id;
-```
+## Instalação sobre a versão 0.2
+1. Mantenha a IA desligada e o número real desconectado. Faça backup do banco e do repositório. Não apague tabelas nem reimporte leads.
+2. Supabase > SQL Editor > New query: execute `upgrade03.sql` inteiro. A migração acrescenta campos e tabelas e desliga a IA da empresa piloto. Não execute `database.sql` para reinstalar uma base que já existe. `upgrade.sql` é o script anterior, necessário apenas para instalações anteriores à 0.2.
+3. Extraia este ZIP. No GitHub Desktop, selecione o repositório leadflow-ai, abra Repository > Show in Explorer. Copie o conteúdo extraído sobre a pasta do repositório, aceite substituir arquivos; não apague `.git`. Revise a lista de alterações, Commit to main e Push origin. Não inclua planilhas nem credenciais.
+4. Vercel > Deployments: confira a publicação do novo commit, com status Ready e Current. Mantenha as variáveis existentes. Não precisa recriar a conta de serviço. O `GOOGLE_CALENDAR_ID` deve ser o ID explícito da agenda compartilhada, não `primary`. A conta de serviço precisa de permissão para alterar eventos. Habilite Google Calendar API no projeto Google Cloud.
+5. Abra o painel, Ctrl+F5, entre novamente. Na Agenda, escolha a data e clique Consultar agenda Google. Horários verdes estão livres; cinza está ocupado ou no passado. Se houver erro de configuração ou permissão, será exibido separadamente. Selecione horário e contato de teste (a autorização de IA não é necessária para agendamento manual). Confirme no Google Calendar. Se a criação externa falhar depois da reserva interna, reconcilie a reserva antes de repetir. Não use clientes reais para teste.
+6. Em Produtos, clique Gerar empreendimentos pelo catálogo: utiliza os arquivos já sincronizados. A identificação depende da hierarquia Cidade/Empreendimento ou Outras Cidades/Cidade/Empreendimento. Revise nomes e fichas antes de aprovar. Em Drive, Sincronizar catálogo percorre as pastas em lotes, mostra contagem e gera cadastros ao final; mantenha a aba aberta. Se interromper, clique novamente para retomar. Evite sincronizar em duas abas simultaneamente.
+7. Em CRM, clique Auditar base. O resultado é somente diagnóstico, não remove registros. Em Privacidade, confira bloqueios, cadastre contatos pessoais e mantenha a IA desligada. Desbloquear envia o contato para revisão, não autoriza automaticamente.
+8. Teste somente com o número e destinatários de teste Meta, usando a configuração existente. Não conecte o número comercial definitivo nem importe seu histórico pessoal.
 
-## 2. GitHub
-Extraia o ZIP. Preferencialmente use GitHub Desktop: clone o repositório existente, copie o conteúdo extraído sobre a pasta clonada (sem apagar .git), revise as alterações, Commit e Push. Alternativamente edite os arquivos existentes no site e crie os novos usando seus caminhos (por exemplo lib/policy.js). Não envie o ZIP fechado. Não inclua leads ou segredos. Arquivos novos: upgrade.sql, ATUALIZAR.md, lib/policy.js, test/policy.test.js. Arquivos alterados: api/data.js, api/whatsapp.js, lib/core.js, public/app.js, package.json, .env.example.
+## O que foi alterado
+- Calendário: diferencia erros freeBusy de conflitos, consulta horários em intervalos de 15 minutos para visitas de 45 minutos, agenda manual sem exigir consentimento para IA, cancelamento e registro pós-visita. A proteção de contatos pessoais continua ativa. A reserva interna evita sobreposição quando a restrição do banco está instalada.
+- Drive: varredura paginada e retomável com contagem, desativação de arquivos ausentes após uma varredura completa, criação de produtos candidatos por pasta, ficha editável e fontes.
+- CRM: auditoria de números, cabeçalhos CSV adicionais, pesquisa na seleção de cliente, mensagens de erro limpas ao navegar. Importação permanece CSV.
+- Privacidade: lista de bloqueios e desbloqueio para revisão. Interface com navegação lateral responsiva.
+- Testes locais: `npm test` e `node --check` para os JavaScripts. Nenhuma credencial externa foi usada nos testes locais.
 
-## 3. Vercel
-Mantenha o projeto existente. Settings > Environment Variables: mantenha as variáveis anteriores e adicione GOOGLE_CALENDAR_ID, PILOT_COMPANY_ID, ADMIN_PHONE (DDI+DDD+número, só dígitos), TEST_PHONE_NUMBER_ID (ID Meta de teste), TEST_RECIPIENTS (telefones de teste autorizados, só dígitos, separados por vírgula), WHATSAPP_ACCESS_TOKEN (token de teste) e WHATSAPP_API_VERSION (versão da tela Meta, incluindo v). Não use o ID do número principal. Atualize WHATSAPP_VERIFY_TOKEN se exposto, e ajuste o token na Meta. Redeploy. O endpoint /api/whatsapp sem parâmetros deve responder 403; valide de novo na Meta se necessário.
-
-## 4. Google Agenda
-Habilite Google Calendar API no projeto Google Cloud existente. Compartilhe sua agenda com a conta de serviço, permissão de alterar eventos. Em configurações da agenda copie o ID. Use uma agenda de teste primeiro. No CRM, aprove um contato comercial fictício, abra Agenda e agende uma visita futura. Confira no Google Agenda e no CRM. Duração fixa 45 min, horário de Brasília 06–23. Se a gravação no Google falhar após reserva interna, o CRM mantém a reserva e pausa a IA; reconcilie manualmente antes de confirmar. A agenda não oferece horários automaticamente pelo WhatsApp nesta versão.
-
-## 5. Privacidade e teste
-Em Privacidade, cadastre seus números pessoais antes de qualquer uso real; o bloqueio descarta eventos futuros e apaga mensagens do CRM (não apaga do celular nem de backups). Desconhecidos só passam por triagem local simples e, se imobiliários, aparecem para revisão sem texto. A aprovação é manual; não há garantia de detectar todo contexto pessoal. Contato aprovado pode ter mensagens armazenadas, portanto não aprove contatos mistos. Eventos de histórico em massa são ignorados. Em CRM, marque um telefone fictício como Comercial autorizado e confirme autorização comercial; deixe controle IA. Em Privacidade ligue somente teste. Envie uma mensagem imobiliária do telefone de teste autorizado para o número Meta de teste; confirme resposta e histórico. Teste bloqueio, descadastro, pausa humana, visita e botão Desligar IA. Não use contatos reais. O envio está limitado por ID do número de teste e lista explícita de destinatários. O botão não cancela requisições já em trânsito.
-
-## 6. Leads e empreendimentos
-Importe leads_kaza_unicos.csv separadamente pelo painel, nunca pelo GitHub. Registros existentes são ignorados, novos ficam em revisão; notas e projetos são preservados até limites definidos. Revise leads_revisar.csv fora do sistema. Nenhum consentimento é presumido. Cadastre os produtos em Produtos com nome exato, diferenciais e abordagem aprovada; sugestões consultam correspondência exata. Drive sincroniza catálogo, não extrai conteúdo de PDFs. A lista Ligações exclui contatos com tentativa registrada e sete dias desde criação/última entrada; confira manualmente casos históricos. Follow-up mostra fila de revisão a partir de um dia sem resposta, não dispara nem executa a régua 1/3/7/15. Pós-visita: edite status e notas manualmente e mantenha controle humano até decidir retomar.
-
-## 7. Pendências antes de produção
-Coexistence elegível e autorizado; testes reais com credenciais; processamento confiável de eventos e concorrência; triagem de mensagens pessoais em contatos mistos; histórico seletivo; leitura validada dos documentos e envio de mídia; agendamento conversacional com confirmação; régua 1/3/7/15 persistente, templates Meta aprovados, consentimento e limites; lembretes e comandos administrativos; revisão de segurança multiempresa e LGPD. Nenhuma dessas funções está pronta para ativação autônoma em produção. Não migre o número real nesta etapa.
+## Limitações e requisitos antes de operação real
+Esta versão NÃO implementa leitura semântica de PDFs, Excel ou imagens, cron automático a cada 15 minutos, agendamento conversacional, calendário semanal/mensal, reagendamento, importação Excel direta, envio autônomo de follow-ups, campanhas automáticas, comandos administrativos no WhatsApp, ou auditoria completa de produção. Os nomes de produtos são candidatos derivados de pastas, não fatos extraídos dos materiais. O catálogo ainda percorre a árvore completa em cada nova sincronização. A IA continua limitada aos contatos explicitamente autorizados e números de teste. A régua de follow-up ainda é uma fila de revisão. As integrações e migração não foram executadas no ambiente real; a validação de ponta a ponta com Google, Supabase e Meta permanece necessária.
